@@ -190,11 +190,104 @@
       font-size: 0.75rem;
       color: var(--text-secondary);
     }
-    #curveCanvas {
+    .chart-viewport {
+      max-width: 100%;
       background-color: var(--bg-primary);
       border: 1px solid var(--border);
       border-radius: 6px;
-      max-width: 100%;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+    .chart-viewport.is-paged {
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: thin;
+      overscroll-behavior-x: contain;
+    }
+    .chart-track {
+      position: relative;
+    }
+    #curveCanvas {
+      display: block;
+    }
+    .chart-page-snap {
+      position: absolute;
+      top: 0;
+      height: 1px;
+      scroll-snap-align: start;
+      pointer-events: none;
+    }
+    .chart-signpost {
+      position: absolute;
+      transform: translateX(-50%);
+      max-width: 9rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      line-height: 1.4;
+      text-align: center;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+    .chart-scale-note {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-tertiary);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .chart-found-card {
+      position: absolute;
+      top: 12px;
+      padding: 0.75rem 0.9rem;
+      border: 1px dashed var(--border-hover);
+      border-radius: 6px;
+      background-color: var(--bg-secondary);
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      text-align: left;
+    }
+    .chart-found-card h4 {
+      margin: 0 0 0.4rem;
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+    .chart-found-card p {
+      margin: 0 0 0.3rem;
+    }
+    .chart-found-card p:last-child {
+      margin-bottom: 0;
+    }
+    .chart-pager {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .chart-pager[hidden], .chart-hint[hidden] {
+      display: none;
+    }
+    .chart-pager button {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-hover);
+      border-radius: 4px;
+      padding: 0.35rem 0.8rem;
+      font: inherit;
+      cursor: pointer;
+    }
+    .chart-pager button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .chart-hint {
+      max-width: 520px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-align: center;
     }
     
     /* History breakdown list */
@@ -349,7 +442,17 @@
         <!-- Dynamic Chart -->
         <div class="chart-container">
           <span class="chart-title">标准智商正态分布曲线及您的定位</span>
-          <canvas id="curveCanvas"></canvas>
+          <div class="chart-viewport" id="chartViewport">
+            <div class="chart-track" id="chartTrack">
+              <canvas id="curveCanvas"></canvas>
+            </div>
+          </div>
+          <div class="chart-pager" id="chartPager" hidden>
+            <button type="button" id="btnChartPrev"></button>
+            <span id="lblChartPage"></span>
+            <button type="button" id="btnChartNext"></button>
+          </div>
+          <div class="chart-hint" id="chartHint" hidden></div>
         </div>
 
         <!-- History Breakdown -->
@@ -491,7 +594,94 @@
       "分类弱智标签": "弱智",
       "分类弱智内容": "您的脑力推理表现处于临界阈值，在复杂逻辑推演中可能会遇到一定障碍。",
       "分类超级弱智标签": "超级弱智",
-      "分类超级弱智内容": "您是怎么看懂题目的？然而，这并不是说您是一个蠢货，因为您仍有别的用武之地！或许您应当去遗传与发育生物学研究所获取一份工作。"
+      "分类超级弱智内容": "您是怎么看懂题目的？然而，这并不是说您是一个蠢货，因为您仍有别的用武之地！或许您应当去遗传与发育生物学研究所获取一份工作。",
+      "图表翻页上一页": "‹ 上一页",
+      "图表翻页下一页": "下一页 ›",
+      "图表页码模板": "第 [PAGE] / [TOTAL] 页",
+      "图表比例尺模板": "为照顾您的稀有性，此后横轴放大 [SCALE] 倍",
+      "图表首页提示高": "您不在本页。本页仅收录 99.95% 的普通人类，请向右翻页寻找您 →",
+      "图表首页提示低": "← 您不在本页。本页仅收录 99.95% 的普通人类，请向左翻页寻找您",
+      "图表途中提示": [
+        "继续翻，您就在前面不远了（大概）。",
+        "此处人烟稀少，请注意保暖。",
+        "本页什么都没有，就像大多数人的朋友圈。",
+        "曲线还在，只是它不想被看见。",
+        "系统正在努力寻找您，请勿关闭页面。"
+      ],
+      "图表找到提示高": "找到您了。请不要往回翻，那边都是普通人。",
+      "图表找到提示低": "找到您了。请不要往回翻，那边的人看不懂您。",
+      "图表路标高": [
+        {
+          "iq": 155,
+          "text": "⚠ 您已离开人类主要聚居区"
+        },
+        {
+          "iq": 160,
+          "text": "门萨俱乐部的会员在这里停下来拍照留念"
+        },
+        {
+          "iq": 165,
+          "text": "曲线已贴地飞行。别找了，它真的还在"
+        },
+        {
+          "iq": 170,
+          "text": "此处每 1000 万人仅配发 1 位"
+        },
+        {
+          "iq": 175,
+          "text": "前方无人区，信号仅剩 E"
+        },
+        {
+          "iq": 180,
+          "text": "这里的空气很稀薄，因为没有人在呼吸"
+        },
+        {
+          "iq": 185,
+          "text": "本系统的正态分布表也只印到这里"
+        }
+      ],
+      "图表路标低": [
+        {
+          "iq": 45,
+          "text": "⚠ 您已离开人类主要聚居区"
+        },
+        {
+          "iq": 40,
+          "text": "这里的居民都很谦虚"
+        },
+        {
+          "iq": 35,
+          "text": "曲线已贴地爬行。它很努力了，您也是"
+        },
+        {
+          "iq": 30,
+          "text": "前方是『否』的故乡"
+        },
+        {
+          "iq": 25,
+          "text": "这里的路标都是系统替您读的"
+        },
+        {
+          "iq": 20,
+          "text": "本系统的正态分布表也只印到这里"
+        }
+      ],
+      "图表找到您标题": "📍 找到您了",
+      "图表找到您文案高": [
+        "为了找到您，系统向右翻了 [PAGES] 页。上一个让系统这么费劲的，还是热力学界的拉瓦锡。",
+        "此处曲线高度约为 [PDF]，肉眼不可见，和您的同类一样。",
+        "全球 81 亿人中，大约只有 [COUNT] 个人比您更聪明——或者比您更会点『是』。",
+        "您一共回答了 [N] 次『是』。系统相信您，正如您相信您自己。",
+        "本结果已自动抄送国家集训队（据说它从未取消）。",
+        "如果您是故意一路点『是』的：恭喜，您骗过了一个只会问『是不是』的测试。这一操作本身大约值 115 分。"
+      ],
+      "图表找到您文案低": [
+        "为了找到您，系统向左翻了 [PAGES] 页。平时没人往这边翻，所以这里很安静，适合思考（如果需要的话）。",
+        "此处曲线高度约为 [PDF]，但它依然在坚持。您也要坚持。",
+        "全球 81 亿人中，大约只有 [COUNT] 个人比您更靠左。您不是一个人在战斗，您是 [COUNT] 个人在战斗。",
+        "您一共回答了 [N] 次『否』，意志之坚定令人动容。本测试的“连击政策”就是为您这样的人设计的。",
+        "如果您是故意一路点『否』的：恭喜，能看穿这个测试并坚持点完 [N] 下，说明您的真实智商至少 130。系统深表歉意，但结果不予更改。"
+      ]
     };
 
     // Attempt to load from external JSON configuration
@@ -673,19 +863,156 @@
     }
 
     // High DPI Canvas Drawing
+    // The core page always shows z in [-3.5, 3.5] (IQ 47.5 - 152.5), exactly as before.
+    // When the final score falls outside that range, the axis is extended on the
+    // relevant side with a magnified tail split into whole pages, so the user has to
+    // page or swipe to find "您". Nothing beyond the core page is drawn otherwise.
     function renderNormalDistributionChart() {
       const canvas = document.getElementById('curveCanvas');
-      if (!canvas) return;
+      const viewport = document.getElementById('chartViewport');
+      const track = document.getElementById('chartTrack');
+      const pager = document.getElementById('chartPager');
+      const hint = document.getElementById('chartHint');
+      if (!canvas || !viewport || !track) return;
 
+      const L = window.LOCALE;
+      const CORE_Z = 3.5;
+      const margin = 30;
+      const curveHeight = 170;
+      const zScore = engine.finalZScore;
+      const side = zScore > CORE_Z ? 1 : (zScore < -CORE_Z ? -1 : 0);
+
+      // Remove overlays from a previous render
+      track.querySelectorAll('.chart-signpost, .chart-scale-note, .chart-found-card, .chart-page-snap')
+        .forEach(el => el.remove());
+
+      // Page geometry
+      viewport.style.width = Math.min(700, viewport.parentElement.clientWidth - 10) + 'px';
+      const pageW = viewport.clientWidth;
+      const coreK = (pageW - 2 * margin) / (2 * CORE_Z); // px per z on the core page
+      const tailZ = Math.abs(zScore) - CORE_Z;
+      const pages = side ? Math.min(8, 1 + Math.ceil(tailZ / 0.75)) : 1;
+      // Tail scale chosen so that "您" lands in the middle of the last page
+      const tailK = side ? Math.max(coreK, ((pages - 0.5) * pageW - (pageW - margin)) / tailZ) : coreK;
+      const totalW = pages * pageW;
+      const offset = side < 0 ? (pages - 1) * pageW : 0; // the core page is the last page on the low side
+
+      function xOf(z) {
+        if (side > 0 && z > CORE_Z) return pageW - margin + (z - CORE_Z) * tailK;
+        if (side < 0 && z < -CORE_Z) return offset + margin - (-CORE_Z - z) * tailK;
+        return offset + margin + (z + CORE_Z) * coreK;
+      }
+      function zOf(x) {
+        if (side > 0 && x > pageW - margin) return CORE_Z + (x - (pageW - margin)) / tailK;
+        if (side < 0 && x < offset + margin) return -CORE_Z - (offset + margin - x) / tailK;
+        return (x - offset - margin) / coreK - CORE_Z;
+      }
+      const iqToZ = iq => (iq - 100) / 15;
+      function pdf(z) {
+        return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * z * z);
+      }
+      const maxPdf = pdf(0);
+
+      const userX = xOf(zScore);
+      const userPage = Math.min(pages, Math.floor(userX / pageW) + 1);
+      const corePage = side < 0 ? pages : 1;
+
+      // --- HTML overlays (built before the canvas so the card can be measured)
+      let height = 220;
+      let flagTop = 0;
+      let zoneL = userX, zoneR = userX; // area kept free of signposts
+      if (side) {
+        const card = document.createElement('div');
+        card.className = 'chart-found-card';
+        const h4 = document.createElement('h4');
+        h4.textContent = L.图表找到您标题;
+        card.appendChild(h4);
+
+        const p = engine.finalPercentile;
+        const fill = s => s
+          .split('[PAGES]').join(String(Math.abs(userPage - corePage)))
+          .split('[PDF]').join(formatScientific(pdf(zScore)))
+          .split('[COUNT]').join(formatPeople(8.1e9 * (side > 0 ? 1 - p : p)))
+          .split('[N]').join(String(engine.history.filter(h => h.answer === (side > 0 ? 'yes' : 'no')).length));
+        (side > 0 ? L.图表找到您文案高 : L.图表找到您文案低).forEach(line => {
+          const para = document.createElement('p');
+          para.textContent = fill(line);
+          card.appendChild(para);
+        });
+
+        const pageStart = (userPage - 1) * pageW;
+        const wide = pageW >= 560;
+        const cardW = wide ? Math.min(320, pageW / 2 - 28) : pageW - 24;
+        let cardLeft;
+        if (!wide) cardLeft = pageStart + 12;
+        else if (side > 0) cardLeft = userX - 14 - cardW;
+        else cardLeft = userX + 14;
+        card.style.width = cardW + 'px';
+        card.style.left = cardLeft + 'px';
+        track.appendChild(card);
+        const cardH = card.offsetHeight;
+
+        if (wide) {
+          flagTop = 40;
+          height = Math.max(300, 12 + cardH + 60);
+        } else {
+          flagTop = 12 + cardH + 30;
+          height = Math.max(300, flagTop + 110);
+        }
+        zoneL = Math.min(cardLeft, userX) - 80;
+        zoneR = Math.max(cardLeft + cardW, userX) + 80;
+
+        // Signposts along the way, only between the core page and "您"
+        const breakX = xOf(side * CORE_Z);
+        let lastX = null;
+        (side > 0 ? L.图表路标高 : L.图表路标低)
+          .map(s => ({ text: s.text, x: xOf(iqToZ(s.iq)), z: iqToZ(s.iq) }))
+          .filter(s => (side > 0 ? s.z > CORE_Z && s.z < zScore : s.z < -CORE_Z && s.z > zScore))
+          .filter(s => (s.x < zoneL || s.x > zoneR) && Math.abs(s.x - breakX) > 90 && s.x > 80 && s.x < totalW - 80)
+          .sort((a, b) => side * (a.x - b.x))
+          .forEach(s => {
+            if (lastX !== null && Math.abs(s.x - lastX) < 170) return;
+            lastX = s.x;
+            const el = document.createElement('div');
+            el.className = 'chart-signpost';
+            el.style.left = s.x + 'px';
+            el.style.top = '16px';
+            el.textContent = s.text;
+            el.dataset.x = s.x;
+            track.appendChild(el);
+          });
+
+        // Scale note where the magnified tail starts
+        const scale = tailK / coreK;
+        const note = document.createElement('div');
+        note.className = 'chart-scale-note';
+        const scaleText = L.图表比例尺模板.replace('[SCALE]', scale >= 10 ? Math.round(scale) : scale.toFixed(1));
+        note.textContent = side > 0 ? scaleText + ' →' : '← ' + scaleText;
+        note.style.bottom = '34px';
+        // Keep the note wholly on the first tail page instead of straddling a page edge
+        note.style.left = (side > 0 ? Math.max(breakX + 8, pageW + 12) : Math.min(breakX - 8, offset - 12)) + 'px';
+        if (side < 0) note.style.transform = 'translateX(-100%)';
+        track.appendChild(note);
+
+        // Snap points, one per page
+        for (let i = 0; i < pages; i++) {
+          const snap = document.createElement('div');
+          snap.className = 'chart-page-snap';
+          snap.style.left = (i * pageW) + 'px';
+          snap.style.width = pageW + 'px';
+          track.appendChild(snap);
+        }
+      }
+
+      // --- Canvas
       const dpr = window.devicePixelRatio || 1;
-      const width = Math.min(700, canvas.parentElement.clientWidth - 10);
-      const height = 220;
-
-      canvas.width = width * dpr;
+      canvas.width = totalW * dpr;
       canvas.height = height * dpr;
-      canvas.style.width = width + 'px';
+      canvas.style.width = totalW + 'px';
       canvas.style.height = height + 'px';
-      
+      track.style.width = totalW + 'px';
+      track.style.height = height + 'px';
+
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
 
@@ -694,39 +1021,22 @@
       const textPrimary = bodyStyle.getPropertyValue('--text-primary').trim();
       const textSecondary = bodyStyle.getPropertyValue('--text-secondary').trim();
       const border = bodyStyle.getPropertyValue('--border-hover').trim() || bodyStyle.getPropertyValue('--border').trim();
+      const monoFont = bodyStyle.getPropertyValue('--font-mono').trim() || 'monospace';
 
-      const margin = 30;
-      const curveWidth = width - 2 * margin;
-      const curveHeight = height - 50;
-      const zeroX = margin + curveWidth / 2;
       const zeroY = height - 20;
-
-      // Probability density function of standard normal distribution
-      function pdf(z) {
-        return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * z * z);
-      }
-
-      const zScore = engine.finalZScore;
-      const maxPdf = pdf(0);
+      const xStart = side < 0 ? 0 : margin;
+      const xEnd = side > 0 ? totalW : totalW - margin;
+      const yOf = z => zeroY - (pdf(z) / maxPdf) * curveHeight;
 
       // 1. Draw Shaded Percentile Area
-      ctx.fillStyle = htmlEl.getAttribute('data-theme') === 'light' ? 
+      ctx.fillStyle = htmlEl.getAttribute('data-theme') === 'light' ?
         'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)';
       ctx.beginPath();
-      ctx.moveTo(margin, zeroY);
-      
-      const points = 150;
-      for (let i = 0; i <= points; i++) {
-        const t = i / points;
-        const z = -3.5 + 7.0 * t;
-        const x = margin + t * curveWidth;
-        const y = zeroY - (pdf(z) / maxPdf) * curveHeight;
-        
-        if (z <= zScore) {
-          ctx.lineTo(x, y);
-        }
+      ctx.moveTo(xStart, zeroY);
+      for (let x = xStart; x <= Math.min(userX, xEnd); x += 2) {
+        ctx.lineTo(x, yOf(zOf(x)));
       }
-      const userX = margin + ((zScore + 3.5) / 7.0) * curveWidth;
+      ctx.lineTo(userX, yOf(zScore));
       ctx.lineTo(userX, zeroY);
       ctx.closePath();
       ctx.fill();
@@ -735,68 +1045,166 @@
       ctx.strokeStyle = textPrimary;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      for (let i = 0; i <= points; i++) {
-        const t = i / points;
-        const z = -3.5 + 7.0 * t;
-        const x = margin + t * curveWidth;
-        const y = zeroY - (pdf(z) / maxPdf) * curveHeight;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      for (let x = xStart; x <= xEnd; x += 2) {
+        if (x === xStart) ctx.moveTo(x, yOf(zOf(x)));
+        else ctx.lineTo(x, yOf(zOf(x)));
       }
+      ctx.lineTo(xEnd, yOf(zOf(xEnd)));
       ctx.stroke();
 
-      // 3. Draw User Indicator vertical dashed line
-      if (zScore >= -3.5 && zScore <= 3.5) {
-        ctx.strokeStyle = textPrimary;
+      // 3. Draw User Indicator
+      ctx.strokeStyle = textPrimary;
+      ctx.fillStyle = textPrimary;
+      ctx.textAlign = 'center';
+      const userLabel = `${L.图表定位您标签} (${engine.finalIQ})`;
+      if (!side) {
         ctx.lineWidth = 1.5;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.moveTo(userX, zeroY);
-        ctx.lineTo(userX, zeroY - (pdf(zScore) / maxPdf) * curveHeight);
+        ctx.lineTo(userX, yOf(zScore));
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Highlight User Dot
-        ctx.fillStyle = textPrimary;
         ctx.beginPath();
-        ctx.arc(userX, zeroY - (pdf(zScore) / maxPdf) * curveHeight, 5, 0, 2 * Math.PI);
+        ctx.arc(userX, yOf(zScore), 5, 0, 2 * Math.PI);
         ctx.fill();
 
-        // Label YOU -> 您
-        ctx.font = 'bold 9px var(--font-mono)';
-        ctx.fillStyle = textPrimary;
-        ctx.textAlign = 'center';
-        ctx.fillText(`${window.LOCALE.图表定位您标签} (${engine.finalIQ})`, userX, zeroY - (pdf(zScore) / maxPdf) * curveHeight - 12);
+        ctx.font = `bold 9px ${monoFont}`;
+        ctx.fillText(userLabel, userX, yOf(zScore) - 12);
+      } else {
+        // Out in the tail the curve is flat, so plant a flag instead
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(userX, zeroY);
+        ctx.lineTo(userX, flagTop);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(userX, yOf(zScore), 5, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.font = `bold 12px ${monoFont}`;
+        ctx.fillText(userLabel, userX, flagTop - 8);
       }
 
       // 4. Draw Baseline axis
       ctx.strokeStyle = border;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(margin, zeroY);
-      ctx.lineTo(width - margin, zeroY);
+      ctx.moveTo(xStart, zeroY);
+      ctx.lineTo(xEnd, zeroY);
       ctx.stroke();
 
       // 5. Draw IQ Axis Labels
-      ctx.font = '9px var(--font-mono)';
+      ctx.font = `9px ${monoFont}`;
       ctx.fillStyle = textSecondary;
       ctx.textAlign = 'center';
-      
-      const labels = [
-        { iq: 55, z: -3.0 },
-        { iq: 70, z: -2.0 },
-        { iq: 85, z: -1.0 },
-        { iq: 100, z: 0.0 },
-        { iq: 115, z: 1.0 },
-        { iq: 130, z: 2.0 },
-        { iq: 145, z: 3.0 }
-      ];
-      
-      labels.forEach(lbl => {
-        const x = margin + ((lbl.z + 3.5) / 7.0) * curveWidth;
-        ctx.fillText(lbl.iq.toString(), x, zeroY + 14);
+      [55, 70, 85, 100, 115, 130, 145].forEach(iq => {
+        ctx.fillText(iq.toString(), xOf(iqToZ(iq)), zeroY + 14);
       });
+
+      if (side) {
+        // Tail ticks, spaced so labels never crowd
+        const pxPerIQ = tailK / 15;
+        const step = [1, 2, 5, 10, 20, 50].find(s => s * pxPerIQ >= 56) || 100;
+        const edgeIQ = 100 + 15 * zOf(side > 0 ? xEnd : xStart);
+        const startIQ = side > 0
+          ? Math.ceil((100 + 15 * CORE_Z + 0.01) / step) * step
+          : Math.floor((100 - 15 * CORE_Z - 0.01) / step) * step;
+        ctx.strokeStyle = border;
+        for (let iq = startIQ; side > 0 ? iq <= edgeIQ : iq >= edgeIQ; iq += side * step) {
+          const x = xOf(iqToZ(iq));
+          if (x < 10 || x > totalW - 10) continue;
+          ctx.beginPath();
+          ctx.moveTo(x, zeroY);
+          ctx.lineTo(x, zeroY + 4);
+          ctx.stroke();
+          ctx.fillText(iq.toString(), x, zeroY + 14);
+        }
+
+        // Scale break marker
+        const breakX = xOf(side * CORE_Z);
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(breakX, zeroY - 28);
+        ctx.lineTo(breakX, zeroY + 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Faint guides under the signposts
+        track.querySelectorAll('.chart-signpost').forEach(el => {
+          const x = parseFloat(el.dataset.x);
+          ctx.setLineDash([1, 4]);
+          ctx.beginPath();
+          ctx.moveTo(x, 16 + el.offsetHeight + 6);
+          ctx.lineTo(x, zeroY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      }
+
+      // --- Paging controls
+      if (!side) {
+        viewport.classList.remove('is-paged');
+        viewport.onscroll = null;
+        viewport.scrollLeft = 0;
+        if (pager) pager.hidden = true;
+        if (hint) hint.hidden = true;
+        delete viewport.dataset.side;
+        return;
+      }
+
+      viewport.classList.add('is-paged');
+      const prevBtn = document.getElementById('btnChartPrev');
+      const nextBtn = document.getElementById('btnChartNext');
+      const pageLbl = document.getElementById('lblChartPage');
+      prevBtn.textContent = L.图表翻页上一页;
+      nextBtn.textContent = L.图表翻页下一页;
+      pager.hidden = false;
+      hint.hidden = false;
+
+      const travelHints = L.图表途中提示 || [];
+      function updatePager() {
+        const page = Math.min(pages, Math.max(1, Math.round(viewport.scrollLeft / pageW) + 1));
+        viewport.dataset.page = page;
+        pageLbl.textContent = L.图表页码模板.replace('[PAGE]', page).replace('[TOTAL]', pages);
+        prevBtn.disabled = page <= 1;
+        nextBtn.disabled = page >= pages;
+        if (page === userPage) hint.textContent = side > 0 ? L.图表找到提示高 : L.图表找到提示低;
+        else if (page === corePage) hint.textContent = side > 0 ? L.图表首页提示高 : L.图表首页提示低;
+        else hint.textContent = travelHints.length ? travelHints[(page - 1) % travelHints.length] : '';
+      }
+      prevBtn.onclick = () => viewport.scrollBy({ left: -pageW, behavior: 'smooth' });
+      nextBtn.onclick = () => viewport.scrollBy({ left: pageW, behavior: 'smooth' });
+      viewport.onscroll = updatePager;
+
+      // Start on the core page, or stay on the current page when redrawing (theme / resize)
+      const keepPage = viewport.dataset.side === String(side) && viewport.dataset.pages === String(pages)
+        ? parseInt(viewport.dataset.page, 10) : corePage;
+      viewport.dataset.side = side;
+      viewport.dataset.pages = pages;
+      viewport.style.scrollBehavior = 'auto';
+      viewport.scrollLeft = (keepPage - 1) * pageW;
+      viewport.style.scrollBehavior = '';
+      updatePager();
     }
+
+    // 6.38e-7 -> "6.38 × 10⁻⁷"
+    function formatScientific(v) {
+      const [m, e] = v.toExponential(2).split('e');
+      const sup = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+      return `${m} × 10${String(parseInt(e, 10)).split('').map(c => sup[c]).join('')}`;
+    }
+
+    function formatPeople(n) {
+      if (n >= 100) return Math.round(n).toLocaleString('zh-CN');
+      if (n >= 1) return n.toFixed(1);
+      return n.toPrecision(2);
+    }
+
 
     // Restart Test
     function restartTest() {

@@ -169,6 +169,9 @@ class PhysicsContestGame {
       setTimeout(() => {
         overlay.style.display = 'none';
         this.enterAntarctica();
+        // isRunning = false above ended the previous gameLoop; restart it,
+        // otherwise the Antarctica stage never updates or redraws.
+        requestAnimationFrame((t) => this.gameLoop(t));
       }, 25000);
     } else {
       this.enterAntarctica();
